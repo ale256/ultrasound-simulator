@@ -1,0 +1,6 @@
+# Private full dataset (incl. thy_old real patient reports) — never publish
+data.full.local.js
+*.local.js
+
+# OS cruft
+.DS_Store

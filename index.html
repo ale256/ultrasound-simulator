@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ultrasound Simulator · 超声模拟器</title>
+  <link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◖◗</span>
+      <div>
+        <h1 data-i18n="app.subtitle">超声模拟器</h1>
+        <p>Ultrasound Simulator</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="case-badge" class="case-badge hidden"></span>
+      <button id="btn-home" class="ghost hidden" data-i18n="btn.home">返回首页</button>
+      <button id="btn-lang" class="ghost lang-btn" data-i18n="lang.toggle">EN</button>
+      <button id="btn-reset" class="ghost hidden" data-i18n="btn.reset">重置</button>
+    </div>
+  </header>
+
+  <main id="app">
+
+    <!-- ============ START SCREEN ============ -->
+    <section id="screen-start" class="screen active">
+      <div class="card hero">
+        <h2 data-i18n="start.title">检查准备</h2>
+        <p class="muted" data-i18n="start.desc"></p>
+        <div class="set-select">
+          <span class="mode-title" data-i18n="set.title">报告集（可多选）</span>
+          <div class="set-picker" id="set-picker"></div>
+        </div>
+        <div class="lib-stat" id="lib-stat"></div>
+        <div class="mode-select">
+          <span class="mode-title" data-i18n="mode.label">难度</span>
+          <div class="seg" id="mode-seg">
+            <button class="seg-btn active" data-mode="easy" data-i18n="mode.easy">简单模式</button>
+            <button class="seg-btn" data-mode="hard" data-i18n="mode.hard">困难模式</button>
+          </div>
+          <p class="mode-desc muted small" id="mode-desc"></p>
+        </div>
+        <button id="btn-start" class="primary big" data-i18n="start.button">开始检查</button>
+      </div>
+    </section>
+
+    <!-- ============ SCANNING SCREEN ============ -->
+    <section id="screen-scan" class="screen">
+      <div class="patient-strip" id="patient-strip"></div>
+
+      <div class="scan-grid">
+        <!-- Ultrasound monitor -->
+        <div class="monitor">
+          <div class="monitor-head">
+            <span class="led"></span> B-MODE · LIVE
+            <span class="monitor-region" id="monitor-region"></span>
+          </div>
+          <canvas id="us-canvas" width="640" height="460"></canvas>
+          <div class="monitor-foot">
+            <span>Freq 12 MHz</span><span>Gain 56</span><span>Depth 4.0 cm</span>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+          <div class="budget" id="budget-wrap">
+            <div class="budget-head">
+              <span data-i18n="budget.label">时间预算</span>
+              <span id="budget-text" class="budget-text"></span>
+            </div>
+            <div class="bar"><div id="budget-bar" class="bar-fill budget-fill"></div></div>
+          </div>
+
+          <!-- EASY: region buttons -->
+          <div id="easy-panel">
+            <h3 data-i18n="scan.selectTitle">选择扫查部位</h3>
+            <div class="region-buttons" id="region-buttons"></div>
+            <div class="freetext">
+              <input id="region-input" type="text" data-i18n-ph="scan.placeholder" autocomplete="off" />
+              <button id="btn-scan-text" class="primary" data-i18n="scan.scanBtn">扫查</button>
+            </div>
+          </div>
+
+          <!-- HARD: chat -->
+          <div id="hard-panel" class="chat hidden">
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input">
+              <input id="chat-text" type="text" data-i18n-ph="chat.placeholder" autocomplete="off" />
+              <button id="btn-chat-send" class="primary" data-i18n="chat.send">发送</button>
+            </div>
+          </div>
+
+          <div class="scan-progress">
+            <div class="bar"><div id="scan-bar" class="bar-fill"></div></div>
+            <span id="scan-status" class="muted small"></span>
+          </div>
+
+          <button id="btn-finish" class="accent big" disabled data-i18n="scan.finish">完成检查</button>
+        </div>
+      </div>
+
+      <!-- Findings log (easy mode only) -->
+      <div class="findings" id="findings-section">
+        <h3><span data-i18n="findings.title">声像所见记录</span> <span id="findings-count" class="pill">0</span></h3>
+        <div id="findings-list" class="findings-list"></div>
+      </div>
+    </section>
+
+    <!-- ============ REPORT SCREEN ============ -->
+    <section id="screen-report" class="screen">
+      <div class="report-grid">
+        <div class="card">
+          <h2 data-i18n="report.title">书写报告</h2>
+          <p class="muted small" data-i18n="report.tip"></p>
+          <label class="field-label" data-i18n="report.descLabel">超声描述</label>
+          <textarea id="report-desc" rows="9" data-i18n-ph="report.descPh"></textarea>
+          <label class="field-label" data-i18n="report.conclLabel">超声结果 / 印象</label>
+          <textarea id="report-concl" rows="4" data-i18n-ph="report.conclPh"></textarea>
+          <button id="btn-submit" class="primary big" data-i18n="report.submit">提交并评分</button>
+        </div>
+        <div class="card recap">
+          <h3 data-i18n="report.recapTitle">你扫查到的所见</h3>
+          <div id="recap-list" class="findings-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SCORE SCREEN ============ -->
+    <section id="screen-score" class="screen">
+      <div class="score-head card">
+        <div class="score-dial">
+          <svg viewBox="0 0 120 120" class="dial">
+            <circle cx="60" cy="60" r="52" class="dial-bg" />
+            <circle cx="60" cy="60" r="52" class="dial-fg" id="dial-fg" />
+          </svg>
+          <div class="dial-label">
+            <span id="score-big">0</span>
+            <small data-i18n="score.overallLabel">综合</small>
+          </div>
+        </div>
+        <div class="score-metrics" id="score-metrics"></div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="card">
+          <h3 data-i18n="cmp.yours">你的报告</h3>
+          <div class="report-block" id="cmp-yours"></div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="cmp.truth">原始报告（金标准）</h3>
+          <div class="report-block" id="cmp-truth"></div>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <h3><span data-i18n="reveal.pathTitle">病理结果</span> <span class="muted small" data-i18n="reveal.hidden"></span></h3>
+        <div id="reveal-path" class="report-block"></div>
+        <div id="reveal-labs" class="labs"></div>
+      </div>
+
+      <div class="card reasoning">
+        <h3 data-i18n="reason.title">临床决策评估</h3>
+        <div id="reasoning-list" class="cov-list"></div>
+      </div>
+
+      <div class="coverage card">
+        <h3 data-i18n="cov.title">扫查覆盖度</h3>
+        <div id="coverage-list"></div>
+      </div>
+
+      <div class="score-actions">
+        <button id="btn-again" class="primary big" data-i18n="score.again">再来一例</button>
+        <button id="btn-review" class="ghost" data-i18n="score.review">查看本例完整原始描述</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="data.js?v=10"></script>
+  <script src="i18n.js?v=10"></script>
+  <script src="bleu.js?v=10"></script>
+  <script src="app.js?v=10"></script>
+</body>
+</html>
